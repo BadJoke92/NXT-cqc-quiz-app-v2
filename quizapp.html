@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CQC Quiz App - Anteprima</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            animation: {
+              "fade-in-up": "fade-in-up 0.5s ease-out forwards",
+              shake: "shake 0.5s ease-in-out",
+              "fade-in-zoom": "fade-in-zoom 0.4s ease-out forwards",
+            },
+            keyframes: {
+              "fade-in-up": {
+                from: { opacity: "0", transform: "translateY(20px)" },
+                to: { opacity: "1", transform: "translateY(0)" },
+              },
+              shake: {
+                "0%, 100%": { transform: "translateX(0)" },
+                "10%, 30%, 50%, 70%, 90%": { transform: "translateX(-5px)" },
+                "20%, 40%, 60%, 80%": { transform: "translateX(5px)" },
+              },
+              "fade-in-zoom": {
+                from: { opacity: "0", transform: "scale(0.95)" },
+                to: { opacity: "1", transform: "scale(1)" },
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .animate-fade-in-up {
+        animation: fade-in-up 0.5s ease-out forwards;
+        opacity: 0;
+      }
+      .animate-shake {
+        animation: shake 0.5s ease-in-out;
+      }
+      .animate-fade-in-zoom {
+        animation: fade-in-zoom 0.4s ease-out forwards;
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#FFE6E1] dark:bg-gray-900">
+    <div id="root"></div>
+
+    <!-- React, ReactDOM, Babel, and Supabase scripts -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script type="text/babel" data-type="module">
+      const { useState, useEffect, useCallback, useRef } = React;
+
+      // --- Configurazione Supabase ---
+      const supabaseUrl = "https://ecshbqjcityvztoyfdpp.supabase.co";
+      const supabaseKey =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjc2hicWpjaXR5dnp0b3lmZHBwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ1OTAwNTQsImV4cCI6MjA3MDE2NjA1NH0.lxOJv8VBh4_bJ9ql62cLva2tA057VVMv6D7w6r2LEQE";
+
+      const { createClient } = supabase;
+      const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+      // --- Icone SVG ---
+      const icons = {
+        arrowRight: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        ),
+        check: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        ),
+        x: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        ),
+        arrowLeft: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        ),
+        loader: (
+          <svg
+            className="animate-spin h-8 w-8"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            ></circle>
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+        ),
+        clock: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        ),
+        sun: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        ),
+        moon: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        ),
+        trash: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+        ),
+        reset: (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M21 21v-5h-5"></path>
+          </svg>
+        ),
+      };
+
+      // --- GESTIONE STATISTICHE ---
+      const saveErrorToStats = (question) => {
+        try {
+          const stats =
+            JSON.parse(localStorage.getItem("cqcQuizErrors_v5")) || {};
+          const questionId = question.id;
+          if (stats[questionId]) {
+            stats[questionId].count += 1;
+          } else {
+            stats[questionId] = { question, count: 1 };
+          }
+          localStorage.setItem("cqcQuizErrors_v5", JSON.stringify(stats));
+        } catch (error) {
+          console.error("Failed to save error stats:", error);
+        }
+      };
+
+      // --- CUSTOM HOOKS ---
+      const useTheme = () => {
+        const [theme, setTheme] = useState(
+          () => localStorage.getItem("theme") || "light"
+        );
+        useEffect(() => {
+          const root = window.document.documentElement;
+          root.classList.remove(theme === "light" ? "dark" : "light");
+          root.classList.add(theme);
+          localStorage.setItem("theme", theme);
+        }, [theme]);
+        const toggleTheme = () =>
+          setTheme(theme === "light" ? "dark" : "light");
+        return { theme, toggleTheme };
+      };
+
+      // --- COMPONENTI UI ---
+      const ThemeToggle = ({ theme, toggleTheme }) => (
+        <button
+          onClick={toggleTheme}
+          className={`p-2 rounded-full transition ${
+            theme === "light"
+              ? "bg-white/50 text-[#075B5E]"
+              : "bg-gray-800/60 text-gray-300"
+          }`}
+        >
+          {theme === "light" ? icons.moon : icons.sun}
+        </button>
+      );
+
+      const ListItem = ({
+        title,
+        description,
+        onClick,
+        delay,
+        theme,
+        children,
+      }) => (
+        <div
+          className={`w-full border rounded-lg transition-all duration-300 animate-fade-in-up ${
+            theme === "light"
+              ? "bg-white/80 border-gray-200/80"
+              : "bg-gray-800/60 border-gray-700/80"
+          }`}
+          style={{ animationDelay: `${delay * 50}ms` }}
+        >
+          <button
+            onClick={onClick}
+            className="w-full text-left p-6 flex justify-between items-center group hover:bg-gray-50/50 dark:hover:bg-gray-700/50 rounded-lg"
+          >
+            <div>
+              <h3
+                className={`text-lg font-bold ${
+                  theme === "light" ? "text-[#075B5E]" : "text-white"
+                }`}
+              >
+                {title}
+              </h3>
+              <p
+                className={`${
+                  theme === "light" ? "text-[#075B5E]/60" : "text-gray-400"
+                } text-sm`}
+              >
+                {description}
+              </p>
+            </div>
+            <div
+              className={`text-gray-400 transition-transform duration-300 group-hover:translate-x-1 ${
+                theme === "light"
+                  ? "group-hover:text-[#FF3F33]"
+                  : "group-hover:text-violet-400"
+              }`}
+            >
+              {icons.arrowRight}
+            </div>
+          </button>
+          {children && <div className="px-6 pb-4 -mt-2">{children}</div>}
+        </div>
+      );
+
+      const LoadingSpinner = ({ message }) => (
+        <div className="flex flex-col items-center justify-center min-h-screen text-[#075B5E] dark:text-gray-300">
+          <div className="text-inherit">{icons.loader}</div>
+          <p className="mt-4 text-lg">{message}</p>
+        </div>
+      );
+
+      const ErrorDisplay = ({ message }) => {
+        let advice = null;
+        if (
+          message &&
+          (message.toLowerCase().includes("invalid api key") ||
+            message.toLowerCase().includes("legacy api keys"))
+        ) {
+          advice =
+            "La chiave API per Supabase non è valida o è obsoleta. Generane una nuova dal tuo pannello di controllo Supabase (Settings > API) e forniscimela.";
+        }
+        return (
+          <div className="flex flex-col items-center justify-center min-h-screen bg-red-50 dark:bg-gray-800 p-4 text-center">
+            <h2 className="text-2xl font-bold text-red-700 dark:text-red-400 mb-2">
+              Oops! Si è verificato un errore.
+            </h2>
+            <p className="text-red-600 dark:text-red-300 mb-6 max-w-md">
+              {message}
+            </p>
+            {advice && (
+              <p className="text-yellow-800 dark:text-yellow-300 bg-yellow-100 dark:bg-yellow-900/30 p-3 rounded-lg mb-6 max-w-md text-sm">
+                {advice}
+              </p>
+            )}
+          </div>
+        );
+      };
+
+      // --- SCHERMATE DELL'APPLICAZIONE ---
+      const LoginScreen = ({ onLogin, theme, toggleTheme }) => {
+        const [username, setUsername] = useState("");
+        const [password, setPassword] = useState("");
+        const [error, setError] = useState("");
+        const [loading, setLoading] = useState(false);
+
+        const handleLogin = async (e) => {
+          e.preventDefault();
+          setLoading(true);
+          setError("");
+          try {
+            const { data, error: dbError } = await supabaseClient
+              .from("credentials")
+              .select("username, password")
+              .eq("username", username)
+              .single();
+
+            if (dbError && dbError.code !== "PGRST116") {
+              throw dbError;
+            }
+
+            if (data && data.password === password) {
+              onLogin();
+            } else {
+              setError("Credenziali non valide.");
+            }
+          } catch (err) {
+            setError("Impossibile verificare le credenziali.");
+            console.error(err);
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        return (
+          <div className="min-h-screen flex items-center justify-center p-4">
+            <div className="absolute top-4 right-4">
+              <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
+            </div>
+            <div className="w-full max-w-sm">
+              <header className="text-center mb-8 animate-fade-in-up">
+                <h1
+                  className={`text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r ${
+                    theme === "light"
+                      ? "from-[#FF3F33] to-[#ff6a60]"
+                      : "from-violet-500 to-cyan-400"
+                  }`}
+                >
+                  Accesso
+                </h1>
+                <p
+                  className={`${
+                    theme === "light" ? "text-[#075B5E]/70" : "text-gray-400"
+                  } mt-2`}
+                >
+                  Inserisci le credenziali per iniziare.
+                </p>
+              </header>
+              <form
+                onSubmit={handleLogin}
+                className={`p-8 rounded-2xl border shadow-xl animate-fade-in-up ${
+                  theme === "light"
+                    ? "bg-white/60 border-gray-200/80"
+                    : "bg-gray-800/50 border-gray-700"
+                }`}
+                style={{ animationDelay: "150ms" }}
+              >
+                <div className="mb-4">
+                  <label
+                    className="block text-sm font-bold mb-2"
+                    htmlFor="username"
+                  >
+                    Nome Utente
+                  </label>
+                  <input
+                    type="text"
+                    id="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className={`w-full px-3 py-2 rounded-lg border focus:outline-none focus:ring-2 ${
+                      theme === "light"
+                        ? "bg-white/70 border-gray-300 focus:ring-[#FF3F33]"
+                        : "bg-gray-700 border-gray-600 focus:ring-violet-500"
+                    }`}
+                    required
+                  />
+                </div>
+                <div className="mb-6">
+                  <label
+                    className="block text-sm font-bold mb-2"
+                    htmlFor="password"
+                  >
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    id="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={`w-full px-3 py-2 rounded-lg border focus:outline-none focus:ring-2 ${
+                      theme === "light"
+                        ? "bg-white/70 border-gray-300 focus:ring-[#FF3F33]"
+                        : "bg-gray-700 border-gray-600 focus:ring-violet-500"
+                    }`}
+                    required
+                  />
+                </div>
+                {error && (
+                  <p className="text-red-500 text-center text-sm mb-4">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed ${
+                    theme === "light"
+                      ? "bg-[#075B5E] hover:bg-[#075B5E]/90 text-white"
+                      : "bg-violet-600 hover:bg-violet-700 text-white"
+                  }`}
+                >
+                  {loading ? "Verifica..." : "Accedi"}
+                </button>
+              </form>
+            </div>
+          </div>
+        );
+      };
+
+      const ExamSelectionScreen = ({ onSelectExam, theme, toggleTheme }) => (
+        <div className="min-h-screen p-4 sm:p-8">
+          <div className="max-w-2xl mx-auto">
+            <header className="text-center mb-12 animate-fade-in-up relative">
+              <div className="absolute top-0 right-0">
+                <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
+              </div>
+              <h1
+                className={`text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r ${
+                  theme === "light"
+                    ? "from-[#FF3F33] to-[#ff6a60]"
+                    : "from-violet-500 to-cyan-400"
+                }`}
+              >
+                NXT CQC Quiz
+              </h1>
+              <p
+                className={`${
+                  theme === "light" ? "text-[#075B5E]/70" : "text-gray-400"
+                } mt-2 text-lg`}
+              >
+                Scegli il tuo percorso di studio.
+              </p>
+            </header>
+            <main
+              className="space-y-3 animate-fade-in-up"
+              style={{ animationDelay: "150ms" }}
+            >
+              <ListItem
+                theme={theme}
+                title="Esame CQC Solo Comune"
+                description="Preparati sulla parte comune dell'esame."
+                onClick={() => onSelectExam("comune")}
+                delay={0}
+              />
+              <ListItem
+                theme={theme}
+                title="Esame CQC + Merci"
+                description="Include la parte comune e quella specifica per le merci."
+                onClick={() => onSelectExam("merci")}
+                delay={1}
+              />
+              <ListItem
+                theme={theme}
+                title="Esame CQC + Persone"
+                description="Include la parte comune e quella specifica per le persone."
+                onClick={() => onSelectExam("persone")}
+                delay={2}
+              />
+            </main>
+          </div>
+        </div>
+      );
+
+      const ChaptersScreen = ({
+        onSelectChapter,
+        onGoBack,
+        theme,
+        examContext,
+        setAppError,
+      }) => {
+        const [chapters, setChapters] = useState([]);
+        const [loading, setLoading] = useState(true);
+        const [progress, setProgress] = useState({});
+        const [chapterMap, setChapterMap] = useState({});
+
+        useEffect(() => {
+          const fetchChaptersAndProgress = async () => {
+            try {
+              setLoading(true);
+              setAppError(null);
+
+              const fetchAllQuestions = async () => {
+                let allData = [];
+                let running = true;
+                let from = 0;
+                const limit = 1000;
+                while (running) {
+                  const { data, error } = await supabaseClient
+                    .from("database csv completo")
+                    .select("id, argomento, categoria")
+                    .range(from, from + limit - 1);
+                  if (error) throw error;
+                  if (data) allData = [...allData, ...data];
+                  if (!data || data.length < limit) running = false;
+                  else from += limit;
+                }
+                return allData;
+              };
+
+              const allQuestions = await fetchAllQuestions();
+              let filteredQuestions = allQuestions;
+
+              switch (examContext) {
+                case "comune":
+                  filteredQuestions = allQuestions.filter(
+                    (q) => q.categoria === "PARTE COMUNE"
+                  );
+                  break;
+                case "merci":
+                  filteredQuestions = allQuestions.filter((q) =>
+                    ["PARTE COMUNE", "MERCI"].includes(q.categoria)
+                  );
+                  break;
+                case "persone":
+                  filteredQuestions = allQuestions.filter((q) =>
+                    ["PARTE COMUNE", "PERSONE"].includes(q.categoria)
+                  );
+                  break;
+              }
+
+              const newChapterMap = filteredQuestions.reduce((acc, q) => {
+                if (q.argomento && q.categoria) {
+                  const uniqueKey = `${q.argomento}|${q.categoria}`;
+                  if (!acc[uniqueKey]) {
+                    acc[uniqueKey] = {
+                      name: q.argomento,
+                      category: q.categoria,
+                      questionIds: [],
+                    };
+                  }
+                  acc[uniqueKey].questionIds.push(q.id);
+                }
+                return acc;
+              }, {});
+              setChapterMap(newChapterMap);
+
+              const chapterOrder = [
+                "MOTORE ENDOTERMICO E RESISTENZE",
+                "ORGANI DI DIREZIONE E RUOTE",
+                "SOSPENSIONI",
+                "IMPIANTO FRENANTE",
+                "IMPIANTO ELETTRICO",
+                "LUBRIFICAZIONE E RAFFREDDAMENTO",
+                "ALIMENTAZIONE",
+                "MANUTENZIONE DEI VEICOLI E PREVENZIONE GUASTI",
+                "SISTEMI DI ACCOPPIAMENTO",
+                "NORMATIVA TRASPORTI",
+                "CRONOTACHIGRAFO",
+                "DOCUMENTI DI TRASPORTO",
+                "CONTRATTI DI TRASPORTO",
+                "RESPONSABILITA' DEL VETTORE",
+                "ASSICURAZIONE",
+                "ORGANIZZAZIONE AZIENDALE",
+                "CONDUCENTE",
+                "INFORTUNI SUL LAVORO",
+                "PREVENZIONE CRIMINALITA'",
+                "IMMAGINE AZIENDALE",
+                "SALUTE, SICUREZZA E AMBIENTE",
+                "ERGONOMIA",
+                "INCIDENTI STRADALI",
+                "EMERGENZE",
+                "NORME DI COMPORTAMENTO E SANZIONI",
+                "LIMITAZIONI ALLA CIRCOLAZIONE",
+                "MASSE E DIMENSIONI",
+                "ORGANI DI TRAINO",
+                "SISTEMI DI FRENATURA PER VEICOLI COMPLESSI",
+                "TRASPORTO MERCI PERICOLOSE",
+                "CARICO E SCARICO MERCI",
+                "TRASPORTO DI PERSONE",
+                "SICUREZZA DEI PASSEGGERI",
+              ];
+
+              const chapterList = Object.values(newChapterMap).sort((a, b) => {
+                const indexA = chapterOrder.indexOf(a.name);
+                const indexB = chapterOrder.indexOf(b.name);
+                if (indexA !== indexB) return indexA - indexB;
+                return a.category.localeCompare(b.category);
+              });
+
+              setChapters(chapterList);
+
+              const savedAnswers =
+                JSON.parse(localStorage.getItem("cqcQuizAnswers")) || {};
+              const chapterProgress = {};
+              for (const chapter of chapterList) {
+                const uniqueKey = `${chapter.name}|${chapter.category}`;
+                const questionIds = chapter.questionIds;
+                let correct = 0;
+                let incorrect = 0;
+                questionIds.forEach((id) => {
+                  if (savedAnswers[id]) {
+                    if (savedAnswers[id].isCorrect) correct++;
+                    else incorrect++;
+                  }
+                });
+                chapterProgress[uniqueKey] = {
+                  correct,
+                  incorrect,
+                  total: questionIds.length,
+                };
+              }
+              setProgress(chapterProgress);
+            } catch (err) {
+              setAppError(`Impossibile caricare i capitoli: ${err.message}.`);
+            } finally {
+              setLoading(false);
+            }
+          };
+          fetchChaptersAndProgress();
+        }, [examContext, setAppError]);
+
+        const handleResetChapter = (chapter) => {
+          const uniqueKey = `${chapter.name}|${chapter.category}`;
+          const questionIdsToReset = chapterMap[uniqueKey]?.questionIds;
+          if (!questionIdsToReset) return;
+
+          const savedAnswers =
+            JSON.parse(localStorage.getItem("cqcQuizAnswers")) || {};
+          questionIdsToReset.forEach((id) => {
+            delete savedAnswers[String(id)];
+          });
+          localStorage.setItem("cqcQuizAnswers", JSON.stringify(savedAnswers));
+
+          setProgress((prev) => ({
+            ...prev,
+            [uniqueKey]: { ...prev[uniqueKey], correct: 0, incorrect: 0 },
+          }));
+        };
+
+        if (loading)
+          return <LoadingSpinner message="Caricamento capitoli..." />;
+
+        return (
+          <div className="min-h-screen p-4 sm:p-8">
+            <div className="max-w-3xl mx-auto animate-fade-in-up">
+              <header className="mb-8 w-full flex justify-between items-center">
+                <h1
+                  className={`text-4xl font-extrabold ${
+                    theme === "light" ? "text-[#075B5E]" : "text-white"
+                  }`}
+                >
+                  Esercitati per Capitolo
+                </h1>
+                <button
+                  onClick={onGoBack}
+                  className={`flex items-center gap-2 transition-colors ${
+                    theme === "light"
+                      ? "text-[#FF3F33] hover:text-[#ff6a60]"
+                      : "text-violet-400 hover:text-violet-300"
+                  }`}
+                >
+                  {icons.arrowLeft} Indietro
+                </button>
+              </header>
+              <div className="space-y-3">
+                {chapters.map((chapter, index) => {
+                  const uniqueKey = `${chapter.name}|${chapter.category}`;
+                  const prog = progress[uniqueKey] || {
+                    correct: 0,
+                    incorrect: 0,
+                    total: 0,
+                  };
+                  const answered = prog.correct + prog.incorrect;
+                  const totalForPercent = prog.total > 0 ? prog.total : 1;
+                  const correctPercent = (prog.correct / totalForPercent) * 100;
+                  const incorrectPercent =
+                    (prog.incorrect / totalForPercent) * 100;
+                  const isComplete = prog.total > 0 && answered === prog.total;
+
+                  const description =
+                    chapter.category !== "PARTE COMUNE"
+                      ? chapter.category
+                      : `${prog.total} domande`;
+
+                  return (
+                    <ListItem
+                      theme={theme}
+                      key={uniqueKey}
+                      title={chapter.name}
+                      description={description}
+                      onClick={() => onSelectChapter(chapter)}
+                      delay={index}
+                    >
+                      <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
+                        <div className="flex h-2 rounded-full">
+                          <div
+                            className="bg-green-500"
+                            style={{ width: `${correctPercent}%` }}
+                          ></div>
+                          <div
+                            className="bg-red-500"
+                            style={{ width: `${incorrectPercent}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center mt-2">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {answered} / {prog.total} risposte
+                        </p>
+                        {isComplete && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleResetChapter(chapter);
+                            }}
+                            className={`flex items-center gap-2 text-sm px-3 py-1 rounded-full transition-colors ${
+                              theme === "light"
+                                ? "bg-[#075B5E]/10 text-[#075B5E] hover:bg-[#075B5E]/20"
+                                : "bg-violet-500/20 text-violet-300 hover:bg-violet-500/30"
+                            }`}
+                          >
+                            {icons.reset}
+                            Resetta
+                          </button>
+                        )}
+                      </div>
+                    </ListItem>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const Dashboard = ({
+        onStartQuiz,
+        onGoToChapters,
+        onShowStats,
+        theme,
+        toggleTheme,
+        examContext,
+        onBackToSelection,
+      }) => {
+        const getExamTitle = () => {
+          if (examContext === "comune") return "CQC Solo Parte Comune";
+          if (examContext === "merci") return "CQC + Merci";
+          if (examContext === "persone") return "CQC + Persone";
+          return "Pratica su Tutto";
+        };
+
+        return (
+          <div className="min-h-screen p-4 sm:p-8">
+            <div className="max-w-2xl mx-auto">
+              <header className="text-center mb-12 animate-fade-in-up relative">
+                <div className="absolute top-0 right-0">
+                  <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
+                </div>
+                <h1
+                  className={`text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r ${
+                    theme === "light"
+                      ? "from-[#FF3F33] to-[#ff6a60]"
+                      : "from-violet-500 to-cyan-400"
+                  }`}
+                >
+                  {getExamTitle()}
+                </h1>
+                <button
+                  onClick={onBackToSelection}
+                  className={`text-sm hover:underline ${
+                    theme === "light" ? "text-[#075B5E]/70" : "text-gray-400"
+                  }`}
+                >
+                  Cambia esame
+                </button>
+              </header>
+              <main className="space-y-8">
+                <div
+                  className="animate-fade-in-up"
+                  style={{ animationDelay: "150ms" }}
+                >
+                  <h2
+                    className={`text-xs uppercase font-bold mb-3 tracking-wider ${
+                      theme === "light"
+                        ? "text-[#FF3F33]/80"
+                        : "text-violet-400"
+                    }`}
+                  >
+                    Simulazione Esame
+                  </h2>
+                  <ListItem
+                    theme={theme}
+                    title={`Simulazione Completa`}
+                    description={`${
+                      examContext === "comune"
+                        ? "40 domande, 50 minuti"
+                        : "70 domande, 90 minuti"
+                    }`}
+                    onClick={() =>
+                      onStartQuiz(examContext, {
+                        isExam: true,
+                        quizType: "full",
+                      })
+                    }
+                    delay={0}
+                  />
+                  {examContext === "merci" && (
+                    <ListItem
+                      theme={theme}
+                      title={`Solo Specializzazione Merci`}
+                      description="30 domande, 30 minuti"
+                      onClick={() =>
+                        onStartQuiz(examContext, {
+                          isExam: true,
+                          quizType: "merci-only",
+                        })
+                      }
+                      delay={1}
+                    />
+                  )}
+                  {examContext === "persone" && (
+                    <ListItem
+                      theme={theme}
+                      title={`Solo Specializzazione Persone`}
+                      description="30 domande, 30 minuti"
+                      onClick={() =>
+                        onStartQuiz(examContext, {
+                          isExam: true,
+                          quizType: "persone-only",
+                        })
+                      }
+                      delay={1}
+                    />
+                  )}
+                </div>
+                <div
+                  className="animate-fade-in-up"
+                  style={{ animationDelay: "300ms" }}
+                >
+                  <h2
+                    className={`text-xs uppercase font-bold mb-3 tracking-wider ${
+                      theme === "light"
+                        ? "text-[#FF3F33]/80"
+                        : "text-violet-400"
+                    }`}
+                  >
+                    Pratica Libera
+                  </h2>
+                  <div className="space-y-3">
+                    <ListItem
+                      theme={theme}
+                      title="Esercitati per Capitolo"
+                      description="Scegli un argomento specifico."
+                      onClick={onGoToChapters}
+                      delay={0}
+                    />
+                    <ListItem
+                      theme={theme}
+                      title="Statistiche Errori"
+                      description="Rivedi le domande che hai sbagliato."
+                      onClick={onShowStats}
+                      delay={1}
+                    />
+                  </div>
+                </div>
+              </main>
+            </div>
+          </div>
+        );
+      };
+
+      const Timer = ({ duration, onTimeUp }) => {
+        const [timeLeft, setTimeLeft] = useState(duration);
+        useEffect(() => {
+          if (timeLeft <= 0) {
+            onTimeUp();
+            return;
+          }
+          const intervalId = setInterval(() => setTimeLeft(timeLeft - 1), 1000);
+          return () => clearInterval(intervalId);
+        }, [timeLeft, onTimeUp]);
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        return (
+          <div className="flex items-center gap-2 font-semibold text-lg">
+            {icons.clock}
+            <span>
+              {String(minutes).padStart(2, "0")}:
+              {String(seconds).padStart(2, "0")}
+            </span>
+          </div>
+        );
+      };
+
+      const QuizScreen = ({
+        questions,
+        onQuizComplete,
+        onGoBack,
+        quizOptions,
+        theme,
+        toggleTheme,
+      }) => {
+        const [current, setCurrent] = useState(0);
+        const [answers, setAnswers] = useState(
+          () => JSON.parse(localStorage.getItem("cqcQuizAnswers")) || {}
+        );
+        const [showFeedback, setShowFeedback] = useState(null);
+        const [translation, setTranslation] = useState({
+          lang: null,
+          text: null,
+        });
+
+        useEffect(() => {
+          setTranslation({ lang: null, text: null });
+        }, [current]);
+
+        const getFinalResults = (currentAnswers) => {
+          const finalResults = {};
+          questions.forEach((q) => {
+            if (currentAnswers[q.id]) {
+              finalResults[q.id] = currentAnswers[q.id];
+            } else {
+              finalResults[q.id] = {
+                answer: null,
+                isCorrect: false,
+                question: q,
+              };
+            }
+          });
+          return finalResults;
+        };
+
+        const handleAnswer = (answer) => {
+          if (answers[questions[current].id]) return;
+
+          const question = questions[current];
+          const isCorrect =
+            question.risposta_corretta &&
+            answer.trim().toUpperCase() ===
+              question.risposta_corretta.trim().toUpperCase();
+          const newAnswers = {
+            ...answers,
+            [question.id]: { answer, isCorrect, question },
+          };
+          setAnswers(newAnswers);
+          localStorage.setItem("cqcQuizAnswers", JSON.stringify(newAnswers));
+          if (!isCorrect) saveErrorToStats(question);
+          setShowFeedback(isCorrect ? "correct" : "incorrect");
+
+          setTimeout(() => {
+            setShowFeedback(null);
+            if (current < questions.length - 1) {
+              setCurrent((prev) => prev + 1);
+            } else {
+              onQuizComplete(getFinalResults(newAnswers));
+            }
+          }, 1200);
+        };
+
+        const handleTimeUp = useCallback(() => {
+          onQuizComplete(getFinalResults(answers));
+        }, [answers, questions, onQuizComplete]);
+
+        const handleTranslate = (langCode) => {
+          if (translation.lang === langCode) {
+            setTranslation({ lang: null, text: null });
+            return;
+          }
+
+          const langMap = {
+            en: "testo_domanda_en",
+            ur: "testo_domanda_ur",
+            pa: "testo_domanda_pa",
+          };
+          const question = questions[current];
+          const translatedText =
+            question[langMap[langCode]] || "Traduzione non disponibile.";
+          setTranslation({ lang: langCode, text: translatedText });
+        };
+
+        if (!questions || questions.length === 0) {
+          return <LoadingSpinner message="Caricamento domanda..." />;
+        }
+        const question = questions[current];
+
+        // *** BUG FIX: Aggiunto controllo per evitare crash se la domanda non è ancora caricata ***
+        if (!question) {
+          return <LoadingSpinner message="Caricamento..." />;
+        }
+
+        const answered = answers[question.id];
+
+        const getButtonClass = (answer) => {
+          const base =
+            "w-full py-5 text-xl font-bold rounded-lg transition-all duration-300 flex items-center justify-center gap-3";
+          if (!answered)
+            return `${base} ${
+              theme === "light"
+                ? "bg-white/70 text-[#075B5E] hover:bg-white"
+                : "dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+            }`;
+          if (answer === question.risposta_corretta)
+            return `${base} bg-[#9FC87E] text-white`;
+          if (
+            answered.answer === answer &&
+            answer !== question.risposta_corretta
+          )
+            return `${base} bg-[#FF3F33] text-white`;
+          return `${base} ${
+            theme === "light"
+              ? "bg-white/50 text-[#075B5E]/70 opacity-70"
+              : "dark:bg-gray-800/50 dark:text-gray-400 opacity-70"
+          }`;
+        };
+
+        const getNavButtonClass = (index) => {
+          const baseClass =
+            "w-8 h-8 rounded-full flex items-center justify-center transition text-sm font-bold";
+          const answer = answers[questions[index].id];
+          if (current === index)
+            return `${baseClass} bg-[#FF3F33] text-white ring-2 ring-offset-2 ${
+              theme === "light"
+                ? "ring-offset-[#FFE6E1]"
+                : "ring-offset-gray-900"
+            } ring-[#FF3F33]`;
+          if (answer)
+            return answer.isCorrect
+              ? `${baseClass} bg-[#9FC87E] text-white`
+              : `${baseClass} bg-[#FF3F33]/70 text-white`;
+          return `${baseClass} ${
+            theme === "light" ? "bg-white/50" : "bg-gray-700/50"
+          }`;
+        };
+
+        return (
+          <div
+            className={`min-h-screen flex flex-col items-center p-4 sm:p-8 ${
+              showFeedback === "incorrect" ? "animate-shake" : ""
+            }`}
+          >
+            <div className="w-full max-w-2xl">
+              <header className="mb-8 w-full flex justify-between items-center">
+                <button
+                  onClick={() => onQuizComplete(getFinalResults(answers))}
+                  className={`flex items-center gap-2 transition-colors ${
+                    theme === "light"
+                      ? "text-[#FF3F33] hover:text-[#ff6a60]"
+                      : "text-violet-400 hover:text-violet-300"
+                  }`}
+                >
+                  {icons.arrowLeft} Termina
+                </button>
+                <div className="flex items-center gap-4">
+                  {quizOptions.isExam && (
+                    <Timer
+                      duration={quizOptions.time}
+                      onTimeUp={handleTimeUp}
+                    />
+                  )}
+                  <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
+                </div>
+              </header>
+              <div
+                className={`w-full p-8 rounded-2xl border shadow-xl animate-fade-in-up ${
+                  theme === "light"
+                    ? "bg-white/60 border-gray-200/80"
+                    : "bg-gray-800/50 border-gray-700"
+                }`}
+              >
+                <div className="mb-6">
+                  <div
+                    className={`flex justify-between items-center mb-2 ${
+                      theme === "light" ? "text-[#075B5E]/70" : "text-gray-400"
+                    }`}
+                  >
+                    <span>
+                      Domanda {current + 1} / {questions.length}
+                    </span>
+                    <span
+                      className={`font-semibold ${
+                        theme === "light" ? "text-[#075B5E]" : "text-violet-400"
+                      }`}
+                    >
+                      {question.argomento}
+                    </span>
+                  </div>
+                  <div
+                    className={`w-full rounded-full h-2 overflow-hidden ${
+                      theme === "light" ? "bg-black/5" : "bg-gray-900/50"
+                    }`}
+                  >
+                    <div
+                      className={`h-2 rounded-full transition-all duration-300 bg-gradient-to-r ${
+                        theme === "light"
+                          ? "from-[#FF3F33] to-[#ff6a60]"
+                          : "from-violet-500 to-cyan-400"
+                      }`}
+                      style={{
+                        width: `${((current + 1) / questions.length) * 100}%`,
+                      }}
+                    ></div>
+                  </div>
+                </div>
+
+                <p className="text-2xl font-medium text-center my-8 min-h-[100px] flex items-center justify-center animate-fade-in-zoom">
+                  {question.testo_domanda_it}
+                </p>
+
+                {translation.text && (
+                  <div className="mb-8 p-4 rounded-lg bg-black/5 dark:bg-white/5 animate-fade-in-up">
+                    <p className="text-xl text-center font-medium text-cyan-700 dark:text-cyan-300">
+                      {translation.text}
+                    </p>
+                  </div>
+                )}
+
+                <div className="mb-8 flex justify-center gap-2">
+                  {["en", "ur", "pa"].map((lang) => (
+                    <button
+                      key={lang}
+                      onClick={() => handleTranslate(lang)}
+                      className={`px-4 py-1 text-sm font-semibold rounded-full transition ${
+                        translation.lang === lang
+                          ? "bg-[#FF3F33] text-white"
+                          : theme === "light"
+                          ? "bg-gray-200 hover:bg-gray-300"
+                          : "bg-gray-700 hover:bg-gray-600"
+                      }`}
+                    >
+                      {lang === "en" && "English"}
+                      {lang === "ur" && "Urdu"}
+                      {lang === "pa" && "Punjabi"}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-4 mt-4">
+                  <button
+                    onClick={() => handleAnswer("Vero")}
+                    disabled={!!answered}
+                    className={getButtonClass("Vero")}
+                  >
+                    Vero{" "}
+                    {answered &&
+                      question.risposta_corretta === "Vero" &&
+                      icons.check}{" "}
+                    {answered?.answer === "Vero" &&
+                      question.risposta_corretta !== "Vero" &&
+                      icons.x}
+                  </button>
+                  <button
+                    onClick={() => handleAnswer("Falso")}
+                    disabled={!!answered}
+                    className={getButtonClass("Falso")}
+                  >
+                    Falso{" "}
+                    {answered &&
+                      question.risposta_corretta === "Falso" &&
+                      icons.check}{" "}
+                    {answered?.answer === "Falso" &&
+                      question.risposta_corretta !== "Falso" &&
+                      icons.x}
+                  </button>
+                </div>
+              </div>
+              <div
+                className={`mt-4 p-4 rounded-lg flex flex-wrap justify-center gap-2 ${
+                  theme === "light" ? "bg-white/60" : "bg-gray-800/50"
+                }`}
+              >
+                {questions.map((_, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setCurrent(index)}
+                    className={getNavButtonClass(index)}
+                  >
+                    {index + 1}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const ResultsScreen = ({ results, onGoBack, totalQuestions, theme }) => {
+        const correctCount = Object.values(results).filter(
+          (r) => r.isCorrect
+        ).length;
+        const score =
+          totalQuestions > 0
+            ? Math.round((correctCount / totalQuestions) * 100)
+            : 0;
+        const scoreColor =
+          score >= 90
+            ? theme === "light"
+              ? "text-[#9FC87E]"
+              : "text-green-400"
+            : theme === "light"
+            ? "text-[#FF3F33]"
+            : "text-red-400";
+
+        return (
+          <div className="min-h-screen p-4 sm:p-8">
+            <div className="max-w-3xl mx-auto animate-fade-in-up">
+              <header className="text-center mb-12">
+                <h1
+                  className={`text-5xl font-extrabold ${
+                    theme === "light" ? "text-[#075B5E]" : "text-white"
+                  }`}
+                >
+                  Riepilogo
+                </h1>
+                <p className={`text-8xl font-bold mt-4 ${scoreColor}`}>
+                  {score}%
+                </p>
+                <p
+                  className={`${
+                    theme === "light" ? "text-[#075B5E]/80" : "text-gray-300"
+                  } text-xl`}
+                >
+                  {correctCount} risposte corrette su {totalQuestions}
+                </p>
+              </header>
+              <div
+                className={`p-6 rounded-2xl border shadow-lg ${
+                  theme === "light"
+                    ? "bg-white/60 border-gray-200/80"
+                    : "bg-gray-800/50 border-gray-700"
+                }`}
+              >
+                <h2
+                  className={`text-lg font-bold mb-4 ${
+                    theme === "light" ? "text-[#075B5E]" : "text-violet-400"
+                  }`}
+                >
+                  Dettaglio Risposte
+                </h2>
+                <ul className="space-y-3 max-h-[45vh] overflow-y-auto pr-3">
+                  {Object.values(results).map(
+                    ({ question, answer, isCorrect }, index) => (
+                      <li
+                        key={question.id}
+                        className={`p-4 rounded-lg flex items-start gap-4 animate-fade-in-up ${
+                          theme === "light"
+                            ? "bg-[#FFE6E1]/50"
+                            : "bg-gray-900/70"
+                        }`}
+                        style={{ animationDelay: `${index * 50}ms` }}
+                      >
+                        <div
+                          className={`mt-1 flex-shrink-0 ${
+                            isCorrect
+                              ? theme === "light"
+                                ? "text-[#9FC87E]"
+                                : "text-green-500"
+                              : theme === "light"
+                              ? "text-[#FF3F33]"
+                              : "text-red-500"
+                          }`}
+                        >
+                          {isCorrect ? icons.check : icons.x}
+                        </div>
+                        <div>
+                          <p
+                            className={`font-medium ${
+                              theme === "light"
+                                ? "text-[#075B5E]"
+                                : "text-gray-200"
+                            }`}
+                          >
+                            {question.testo_domanda_it}
+                          </p>
+                          <p
+                            className={`text-sm ${
+                              theme === "light"
+                                ? "text-[#075B5E]/60"
+                                : "text-gray-400"
+                            }`}
+                          >
+                            Hai risposto:{" "}
+                            <span
+                              className={`font-bold ${
+                                isCorrect ? "text-green-700" : "text-red-700"
+                              }`}
+                            >
+                              {answer || "Nessuna"}
+                            </span>
+                            . (Corretta:{" "}
+                            <span className="font-bold text-green-700">
+                              {question.risposta_corretta}
+                            </span>
+                            )
+                          </p>
+                        </div>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+              <div className="text-center mt-12">
+                <button
+                  onClick={onGoBack}
+                  className={`font-bold py-3 px-8 rounded-lg transition-all duration-300 hover:scale-105 ${
+                    theme === "light"
+                      ? "bg-[#075B5E] hover:bg-[#075B5E]/90 text-white"
+                      : "bg-violet-600 hover:bg-violet-700 text-white"
+                  }`}
+                >
+                  Torna Indietro
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const StatsScreen = ({ onGoBack, onStartQuizFromErrors, theme }) => {
+        const [errors, setErrors] = useState([]);
+        useEffect(() => {
+          const stats =
+            JSON.parse(localStorage.getItem("cqcQuizErrors_v5")) || {};
+          const sortedErrors = Object.values(stats).sort(
+            (a, b) => b.count - a.count
+          );
+          setErrors(sortedErrors);
+        }, []);
+        const clearStats = () => {
+          localStorage.removeItem("cqcQuizErrors_v5");
+          setErrors([]);
+        };
+        return (
+          <div className="min-h-screen p-4 sm:p-8">
+            <div className="max-w-3xl mx-auto animate-fade-in-up">
+              <header className="mb-8 w-full flex justify-between items-center">
+                <h1
+                  className={`text-5xl font-extrabold ${
+                    theme === "light" ? "text-[#075B5E]" : "text-white"
+                  }`}
+                >
+                  Statistiche Errori
+                </h1>
+                <button
+                  onClick={onGoBack}
+                  className={`flex items-center gap-2 transition-colors ${
+                    theme === "light"
+                      ? "text-[#FF3F33] hover:text-[#ff6a60]"
+                      : "text-violet-400 hover:text-violet-300"
+                  }`}
+                >
+                  {icons.arrowLeft} Torna Indietro
+                </button>
+              </header>
+              <div
+                className={`p-6 rounded-2xl border shadow-lg ${
+                  theme === "light"
+                    ? "bg-white/60 border-gray-200/80"
+                    : "bg-gray-800/50 border-gray-700"
+                }`}
+              >
+                <div className="flex justify-between items-center mb-4">
+                  <h2
+                    className={`text-lg font-bold ${
+                      theme === "light" ? "text-[#075B5E]" : "text-violet-400"
+                    }`}
+                  >
+                    Domande sbagliate più spesso
+                  </h2>
+                  <button
+                    onClick={clearStats}
+                    className="flex items-center gap-2 text-sm bg-red-500/10 text-red-500 hover:bg-red-500/20 px-3 py-1 rounded-full transition"
+                  >
+                    {icons.trash} Cancella Cronologia
+                  </button>
+                </div>
+                {errors.length > 0 ? (
+                  <>
+                    <button
+                      onClick={() =>
+                        onStartQuizFromErrors(errors.map((e) => e.question))
+                      }
+                      className="w-full mb-4 bg-yellow-500 text-white font-bold py-3 rounded-lg hover:bg-yellow-600 transition"
+                    >
+                      Avvia Quiz solo sugli errori
+                    </button>
+                    <ul className="space-y-3 max-h-[60vh] overflow-y-auto pr-3">
+                      {errors.map(({ question, count }, index) => (
+                        <li
+                          key={question.id}
+                          className={`p-4 rounded-lg flex items-start gap-4 animate-fade-in-up ${
+                            theme === "light"
+                              ? "bg-[#FFE6E1]/50"
+                              : "bg-gray-900/70"
+                          }`}
+                          style={{ animationDelay: `${index * 50}ms` }}
+                        >
+                          <div
+                            className={`flex-shrink-0 text-lg font-bold ${
+                              theme === "light"
+                                ? "text-[#FF3F33]"
+                                : "text-red-400"
+                            }`}
+                          >
+                            {count}x
+                          </div>
+                          <div>
+                            <p
+                              className={`font-medium ${
+                                theme === "light"
+                                  ? "text-[#075B5E]"
+                                  : "text-gray-200"
+                              }`}
+                            >
+                              {question.testo_domanda_it}
+                            </p>
+                            <p className="text-sm text-green-700 dark:text-green-500 font-semibold">
+                              Risposta corretta: {question.risposta_corretta}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p
+                    className={`text-center py-8 ${
+                      theme === "light" ? "text-[#075B5E]/70" : "text-gray-400"
+                    }`}
+                  >
+                    Nessun errore registrato. Ottimo lavoro!
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // --- Componente Principale APP ---
+      function App() {
+        const [gameState, setGameState] = useState("login");
+        const [questions, setQuestions] = useState([]);
+        const [quizResults, setQuizResults] = useState(null);
+        const [appError, setAppError] = useState(null);
+        const [quizOptions, setQuizOptions] = useState({});
+        const [examContext, setExamContext] = useState(null);
+        const { theme, toggleTheme } = useTheme();
+
+        const fetchQuestions = useCallback(async (context, options = {}) => {
+          setGameState("loading");
+          setAppError(null);
+          try {
+            const fetchAll = async () => {
+              let allData = [];
+              let running = true;
+              let from = 0;
+              const limit = 1000;
+              while (running) {
+                const { data, error } = await supabaseClient
+                  .from("database csv completo")
+                  .select("*")
+                  .range(from, from + limit - 1);
+                if (error) throw error;
+                if (data) allData = [...allData, ...data];
+                if (!data || data.length < limit) running = false;
+                else from += limit;
+              }
+              return allData;
+            };
+
+            const allQuestions = await fetchAll();
+            let filtered = [];
+
+            if (options.chapter) {
+              filtered = allQuestions.filter(
+                (q) =>
+                  q.argomento === options.chapter.name &&
+                  q.categoria === options.chapter.category
+              );
+            } else if (options.quizType === "merci-only") {
+              filtered = allQuestions.filter((q) => q.categoria === "MERCI");
+            } else if (options.quizType === "persone-only") {
+              filtered = allQuestions.filter((q) => q.categoria === "PERSONE");
+            } else {
+              switch (context) {
+                case "comune":
+                  filtered = allQuestions.filter(
+                    (q) => q.categoria === "PARTE COMUNE"
+                  );
+                  break;
+                case "merci":
+                  filtered = allQuestions.filter((q) =>
+                    ["PARTE COMUNE", "MERCI"].includes(q.categoria)
+                  );
+                  break;
+                case "persone":
+                  filtered = allQuestions.filter((q) =>
+                    ["PARTE COMUNE", "PERSONE"].includes(q.categoria)
+                  );
+                  break;
+                default:
+                  filtered = allQuestions;
+              }
+            }
+
+            if (filtered.length === 0)
+              throw new Error(`Nessuna domanda trovata.`);
+
+            const shuffled = filtered.sort(() => 0.5 - Math.random());
+
+            let count;
+            if (options.isExam) {
+              if (
+                options.quizType === "merci-only" ||
+                options.quizType === "persone-only"
+              )
+                count = 30;
+              else count = context === "comune" ? 40 : 70;
+            } else if (options.chapter) {
+              count = filtered.length;
+            }
+
+            let time;
+            if (options.isExam) {
+              if (
+                options.quizType === "merci-only" ||
+                options.quizType === "persone-only"
+              )
+                time = 30 * 60;
+              else time = context === "comune" ? 50 * 60 : 90 * 60;
+            }
+
+            setQuestions(count ? shuffled.slice(0, count) : shuffled);
+            setQuizOptions({ ...options, time });
+            setGameState("quiz");
+          } catch (err) {
+            setAppError(err.message);
+            setGameState("dashboard");
+          }
+        }, []);
+
+        const handleStartQuizFromErrors = (errorQuestions) => {
+          const savedAnswers =
+            JSON.parse(localStorage.getItem("cqcQuizAnswers")) || {};
+          errorQuestions.forEach((q) => {
+            delete savedAnswers[String(q.id)];
+          });
+          localStorage.setItem("cqcQuizAnswers", JSON.stringify(savedAnswers));
+
+          setQuestions(errorQuestions.sort(() => 0.5 - Math.random()));
+          setQuizOptions({ isExam: false, fromErrors: true });
+          setGameState("quiz");
+        };
+
+        const handleStartQuiz = (context, options) =>
+          fetchQuestions(context, options);
+        const handleSelectChapter = (chapter) =>
+          fetchQuestions(examContext, { chapter: chapter, isExam: false });
+
+        const handleQuizComplete = (results) => {
+          setQuizResults(results);
+          setGameState("results");
+
+          if (quizOptions.fromErrors) {
+            const stats =
+              JSON.parse(localStorage.getItem("cqcQuizErrors_v5")) || {};
+
+            Object.values(results).forEach(({ question, isCorrect }) => {
+              if (isCorrect && stats[question.id]) {
+                delete stats[question.id];
+              }
+            });
+
+            localStorage.setItem("cqcQuizErrors_v5", JSON.stringify(stats));
+          }
+        };
+
+        const handleGoBackToDashboard = () => {
+          setGameState("dashboard");
+          setQuestions([]);
+          setQuizResults(null);
+        };
+        const handleShowStats = () => setGameState("stats");
+        const handleSelectExam = (context) => {
+          setExamContext(context);
+          setGameState("dashboard");
+        };
+        const handleBackToSelection = () => {
+          setExamContext(null);
+          setGameState("examSelection");
+        };
+        const handleGoToChapters = () => setGameState("chapters");
+        const handleLogin = () => setGameState("examSelection");
+
+        const renderContent = () => {
+          if (appError) return <ErrorDisplay message={appError} />;
+          switch (gameState) {
+            case "loading":
+              return <LoadingSpinner message="Caricamento..." />;
+            case "login":
+              return (
+                <LoginScreen
+                  onLogin={handleLogin}
+                  theme={theme}
+                  toggleTheme={toggleTheme}
+                />
+              );
+            case "examSelection":
+              return (
+                <ExamSelectionScreen
+                  onSelectExam={handleSelectExam}
+                  theme={theme}
+                  toggleTheme={toggleTheme}
+                />
+              );
+            case "chapters":
+              return (
+                <ChaptersScreen
+                  onSelectChapter={handleSelectChapter}
+                  onGoBack={handleGoBackToDashboard}
+                  theme={theme}
+                  examContext={examContext}
+                  setAppError={setAppError}
+                />
+              );
+            case "quiz":
+              return (
+                <QuizScreen
+                  questions={questions}
+                  onQuizComplete={handleQuizComplete}
+                  onGoBack={handleGoBackToDashboard}
+                  quizOptions={quizOptions}
+                  theme={theme}
+                  toggleTheme={toggleTheme}
+                />
+              );
+            case "results":
+              return (
+                <ResultsScreen
+                  results={quizResults}
+                  onGoBack={
+                    quizOptions.chapter || quizOptions.fromErrors
+                      ? () => setGameState("stats")
+                      : handleGoBackToDashboard
+                  }
+                  totalQuestions={questions.length}
+                  theme={theme}
+                />
+              );
+            case "stats":
+              return (
+                <StatsScreen
+                  onGoBack={handleGoBackToDashboard}
+                  onStartQuizFromErrors={handleStartQuizFromErrors}
+                  theme={theme}
+                />
+              );
+            case "dashboard":
+            default:
+              return (
+                <Dashboard
+                  setAppError={setAppError}
+                  onStartQuiz={handleStartQuiz}
+                  onGoToChapters={handleGoToChapters}
+                  onShowStats={handleShowStats}
+                  theme={theme}
+                  toggleTheme={toggleTheme}
+                  examContext={examContext}
+                  onBackToSelection={handleBackToSelection}
+                />
+              );
+          }
+        };
+
+        return (
+          <div
+            className={
+              theme === "light"
+                ? "text-[#075B5E]"
+                : "dark bg-gray-900 text-gray-300"
+            }
+          >
+            {renderContent()}
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
